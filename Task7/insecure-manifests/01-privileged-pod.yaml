@@ -1,0 +1,12 @@
+# Нарушение: privileged: true. Должен блокироваться PodSecurity restricted и Gatekeeper.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged
+  namespace: audit-zone
+spec:
+  containers:
+    - name: nginx
+      image: nginx
+      securityContext:
+        privileged: true

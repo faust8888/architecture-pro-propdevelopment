@@ -1,0 +1,13 @@
+# Нарушение: запуск от root (UID 0). Должен блокироваться PodSecurity restricted и Gatekeeper (runAsNonRoot).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-root-user
+  namespace: audit-zone
+spec:
+  containers:
+    - name: nginx
+      image: nginx
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
