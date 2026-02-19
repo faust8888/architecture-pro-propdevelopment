@@ -1,0 +1,35 @@
+# Запрет privileged: true в контейнерах.
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8snoprivileged
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sNoPrivileged
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            message:
+              type: string
+              default: "Privileged container is not allowed. securityContext.privileged must be false or unset."
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8snoprivileged
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          container.securityContext.privileged == true
+          msg := sprintf("Privileged container is not allowed: %v", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          container.securityContext.privileged == true
+          msg := sprintf("Privileged initContainer is not allowed: %v", [container.name])
+        }
+        violation[{"msg": msg}] {
+          input.review.object.spec.securityContext.privileged == true
+          msg := "Pod-level securityContext.privileged is not allowed"
+        }

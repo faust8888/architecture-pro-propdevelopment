@@ -1,0 +1,20 @@
+# Политика аудита для задания 7: события создания/изменения подов в audit-zone и admission.
+# Можно подключить к API-серверу (например в Minikube) для анализа отказов admission.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+rules:
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["pods"]
+    namespaces: ["audit-zone"]
+  - level: RequestResponse
+    resources:
+      - group: ""
+        resources: ["pods"]
+    verbs: ["create", "update", "patch", "delete"]
+    namespaces: ["audit-zone"]
+  - level: Metadata
+    resources:
+      - group: "*"
+        resources: ["*"]

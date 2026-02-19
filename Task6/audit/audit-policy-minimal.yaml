@@ -1,0 +1,6 @@
+# Минимальная политика из туториала Minikube — гарантирует старт apiserver.
+# Для более детального аудита см. audit-policy.yaml (потребуется minikube stop; замена файла; minikube start).
+apiVersion: audit.k8s.io/v1
+kind: Policy
+rules:
+  - level: Metadata

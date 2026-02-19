@@ -1,0 +1,50 @@
+# Требование runAsNonRoot: true и запрет runAsUser: 0. Опционально требование readOnlyRootFilesystem.
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srunasnonroot
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRunAsNonRoot
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            requireReadOnlyRootFilesystem:
+              type: boolean
+              default: true
+            message:
+              type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srunasnonroot
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          pod_sc := input.review.object.spec.securityContext
+          not container.securityContext.runAsNonRoot
+          not (pod_sc.runAsNonRoot == true)
+          msg := sprintf("Container %v must set securityContext.runAsNonRoot: true (or at pod level)", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          container.securityContext.runAsUser == 0
+          msg := sprintf("Container %v must not run as root (runAsUser: 0)", [container.name])
+        }
+        violation[{"msg": msg}] {
+          pod := input.review.object
+          pod.spec.securityContext.runAsUser == 0
+          msg := "Pod must not set runAsUser: 0 (root)"
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.readOnlyRootFilesystem
+          msg := sprintf("Container %v must set securityContext.readOnlyRootFilesystem: true", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          container.securityContext.runAsUser == 0
+          msg := sprintf("InitContainer %v must not run as root", [container.name])
+        }
